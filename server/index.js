@@ -1,32 +1,26 @@
 import express from "express";
 import http from "http";
 import { Server } from "socket.io";
-import dotenv from "dotenv";
 import path from "path";
-import authRoutes from "./auth.js";
-import userRoutes from "./users.js";
-import initSocket from "./socket.js";
+import { fileURLToPath } from "url";
 
-
-dotenv.config();
-
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+app.use(express.static(path.join(__dirname, "../public")));
 
-app.use(express.json());
-app.use(express.static("public"));
+io.on("connection", (socket) => {
+  console.log("Usuário conectado");
+  socket.on("message", (msg) => {
+    io.emit("message", msg);
+  });
+});
 
-
-app.use("/api", authRoutes);
-app.use("/api/admin", userRoutes);
-
-
-initSocket(io);
-
-
-server.listen(process.env.PORT, () => {
-console.log("Servidor rodando");
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log("Servidor rodando na porta", PORT);
 });
